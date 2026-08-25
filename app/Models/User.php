@@ -79,6 +79,11 @@ class User extends Authenticatable
         return $this->hasMany(ReadingProgress::class);
     }
 
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class);
+    }
+
     // ─── Scopes ──────────────────────────────────────────────────
 
     public function scopeRegularUsers($query)

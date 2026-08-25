@@ -4,7 +4,7 @@
 
 @section('content')
 
-<div class="max-w-3xl mx-auto">
+<div class="max-w-4xl mx-auto bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
 
     {{-- Header --}}
     <div class="flex items-center justify-between mb-6">
@@ -63,6 +63,9 @@
                                     @if ($donation->isApproved())
                                         <p class="text-xs text-green-600 font-medium mt-1">+{{ $donation->points_awarded }} poin</p>
                                     @endif
+                                    <p class="text-[11px] text-indigo-500 font-medium mt-2">
+                                        Lihat detail →
+                                    </p>
                                 </div>
                             </div>
                         </a>

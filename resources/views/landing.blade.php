@@ -1,6 +1,6 @@
 @extends('layouts.landing')
 
-@section('title','Widyabook')
+@section('title','MilariBuku')
 
 @section('content')
 
@@ -8,7 +8,7 @@
 
 <x-landing.hero />
 
-<x-landing.features />
+<x-landing.catalogue />
 
 <x-landing.faq />
 

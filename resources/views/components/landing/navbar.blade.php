@@ -18,16 +18,18 @@
                 class="flex items-center gap-3 group">
 
                 <div
-                    class="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-cyan-400 shadow-lg transition duration-300 group-hover:scale-105">
+                    class="flex h-11 w-11 items-center justify-center rounded-xl">
 
-                    <i class="fa-solid fa-book-open text-white"></i>
+                    <img src="{{ asset('storage/images/logo.png') }}"
+                        alt="MilariBuku"
+                        class="h-8 w-auto object-contain">
 
                 </div>
 
                 <div>
 
                     <h1
-                        :class="scrolled ? 'text-white' : 'text-white'"
+                        :class="scrolled ? 'text-blue-400' : 'text-blue-400'"
                         class="text-xl font-bold tracking-tight">
 
                         Milari Buku
@@ -43,7 +45,7 @@
 
                 <a
                     href="{{ route('login') }}"
-                    class="rounded-full border border-white/20 bg-white/10 px-5 py-2.5 font-medium text-white backdrop-blur-xl transition duration-300 hover:bg-white/20">
+                    class="rounded-full border border-white/20 bg-white/10 px-5 py-2.5 font-medium text-blue-400 backdrop-blur-xl transition duration-300 hover:bg-white/20">
 
                     Login
 

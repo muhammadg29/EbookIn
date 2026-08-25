@@ -6,141 +6,444 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Milari Buku') — Platform Baca Digital</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        * { font-family: 'Inter', sans-serif; }
+        [x-cloak] { display: none !important; }
+    </style>
 </head>
 <body class="bg-gray-50 min-h-screen flex flex-col">
 
-    <nav class="bg-indigo-800 border-b border-white sticky top-0 z-50">
-        <div class="max-w-6xl mx-auto px-4 flex items-center justify-between h-14">
+{{-- ── Navbar ── --}}
+<nav class="bg-white border-b border-gray-100 sticky top-0 z-50 shadow-sm" x-data="{ mobileOpen: false }">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between gap-4">
 
-            <a href="{{ route('user.dashboard') }}" class="text-lg font-bold text-white">
-                Milari Buku
+        {{-- Logo --}}
+        <a href="{{ route('user.ebooks') }}" class="flex items-center gap-2.5 flex-shrink-0">
+            <img src="{{ asset('storage/images/logo.png') }}"
+                alt="MilariBuku"
+                class="h-8 w-auto object-contain">
+            <span class="text-base font-bold text-gray-900">
+                Milari<span class="text-blue-600">Buku</span>
+            </span>
+        </a>
+
+        {{-- Nav links desktop --}}
+        <div class="hidden md:flex items-center gap-0.5">
+            <a href="{{ route('user.ebooks') }}"
+               class="text-sm px-3 py-2 rounded-lg transition-colors font-medium
+                      {{ request()->routeIs('user.ebooks*', 'user.dashboard', 'user.read') ? 'text-blue-600 bg-blue-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                Katalog
             </a>
+            <a href="{{ route('user.donations') }}"
+               class="text-sm px-3 py-2 rounded-lg transition-colors font-medium
+                      {{ request()->routeIs('user.donations*') ? 'text-blue-600 bg-blue-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                Donasi Buku
+            </a>
+            <a href="{{ route('user.subscribe') }}"
+               class="text-sm px-3 py-2 rounded-lg transition-colors font-medium
+                      {{ request()->routeIs('user.subscribe*') ? 'text-blue-600 bg-blue-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                Subscription
+            </a>
+            <a href="{{ route('user.orders.index') }}"
+               class="text-sm px-3 py-2 rounded-lg transition-colors font-medium
+                      {{ request()->routeIs('user.orders*') ? 'text-blue-600 bg-blue-50' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50' }}">
+                Pesanan
+            </a>
+        </div>
 
-            <div class="flex items-center gap-6">
-                <a href="{{ route('user.ebooks') }}"
-                   class="text-sm text-white/80 hover:text-white {{ request()->routeIs('user.ebooks*') ? 'text-white font-medium' : '' }}">
-                    Katalog
-                </a>
-                <a href="{{ route('user.donations') }}"
-                   class="text-sm text-white/80 hover:text-white {{ request()->routeIs('user.donations*') ? 'text-white font-medium' : '' }}">
-                    Donasi Buku
-                </a>
-                <a href="{{ route('user.subscribe') }}"
-                   class="text-sm text-white/80 hover:text-white {{ request()->routeIs('user.subscribe*') ? 'text-white font-medium' : '' }}">
-                    Subscription
-                </a>
-            </div>
+        {{-- Kanan: poin + notif + user + hamburger --}}
+        <div class="flex items-center gap-2.5 flex-shrink-0">
 
-            <div class="flex items-center gap-3">
+            {{-- Poin --}}
+            @auth
+                <div class="hidden sm:flex items-center gap-1.5 bg-blue-50 text-blue-600 text-xs font-semibold
+                            px-3 py-1.5 rounded-full border border-blue-100">
+                    <i class="fa-solid fa-coins text-xs"></i>
+                    {{ auth()->user()->pointWallet?->balance ?? 0 }} poin
+                </div>
+            @endauth
 
-                {{-- Saldo poin --}}
-                @auth
-                    <span class="text-xs bg-white/20 text-white px-2 py-1 rounded-full font-medium">
-                        {{ auth()->user()->pointWallet?->balance ?? 0 }} poin
-                    </span>
-                @endauth
-
-                {{-- Bell notifikasi --}}
-                @auth
-                    @php
-                        $unreadCount = \App\Models\Notification::forUser(auth()->id())->unread()->count();
-                        $notifications = \App\Models\Notification::forUser(auth()->id())->latest()->limit(5)->get();
-                    @endphp
-                    <div class="relative" x-data="{ open: false }">
-                        <button @click="open = !open; $nextTick(() => markRead())"
-                            class="relative p-1.5 text-white/80 hover:text-white rounded-lg">
-                            {{-- Bell icon --}}
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
-                                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                            </svg>
-                            {{-- Badge --}}
+            {{-- Notifikasi --}}
+            @auth
+                @php
+                    $unreadCount   = \App\Models\Notification::where('user_id', auth()->id())->whereNull('read_at')->count();
+                    $notifications = \App\Models\Notification::where('user_id', auth()->id())->latest()->limit(6)->get();
+                @endphp
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open"
+                        class="relative w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-lg flex items-center justify-center transition-colors">
+                        <i class="fa-solid fa-bell text-gray-600 text-sm"></i>
+                        @if ($unreadCount > 0)
+                            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                        @endif
+                    </button>
+                    <div x-show="open" @click.outside="open = false" x-cloak x-transition
+                         class="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+                        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+                            <p class="text-xs font-bold text-gray-900">Notifikasi</p>
                             @if ($unreadCount > 0)
-                                <span class="absolute -top-0.5 -right-0.5 h-4 w-4 bg-red-500 text-white text-xs rounded-full flex items-center justify-center font-medium">
-                                    {{ $unreadCount > 9 ? '9+' : $unreadCount }}
-                                </span>
-                            @endif
-                        </button>
-
-                        {{-- Dropdown notifikasi --}}
-                        <div x-show="open"
-                             @click.outside="open = false"
-                             x-transition
-                             class="absolute right-0 mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 z-50"
-                             style="display:none">
-
-                            <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                                <p class="text-sm font-semibold text-gray-700">Notifikasi</p>
-                                @if ($unreadCount > 0)
-                                    <form method="POST" action="{{ route('user.notifications.read') }}">
-                                        @csrf
-                                        <button type="submit" class="text-xs text-indigo-600 hover:underline">
-                                            Tandai semua dibaca
-                                        </button>
-                                    </form>
-                                @endif
-                            </div>
-
-                            @if ($notifications->isEmpty())
-                                <div class="px-4 py-6 text-center text-sm text-gray-400">
-                                    Tidak ada notifikasi
-                                </div>
-                            @else
-                                <div class="divide-y divide-gray-50 max-h-72 overflow-y-auto">
-                                    @foreach ($notifications as $notif)
-                                        <div class="px-4 py-3 {{ $notif->isRead() ? 'bg-white' : 'bg-indigo-50' }}">
-                                            <p class="text-sm font-medium text-gray-800">{{ $notif->title }}</p>
-                                            <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">{{ $notif->message }}</p>
-                                            <p class="text-xs text-gray-400 mt-1">{{ $notif->created_at->diffForHumans() }}</p>
-                                        </div>
-                                    @endforeach
-                                </div>
+                                <form method="POST" action="{{ route('user.notifications.read') }}">
+                                    @csrf
+                                    <button type="submit" class="text-[10px] text-blue-600 hover:underline font-medium">
+                                        Tandai semua dibaca
+                                    </button>
+                                </form>
                             @endif
                         </div>
+                        @if ($notifications->isEmpty())
+                            <div class="px-4 py-10 text-center">
+                                <i class="fa-solid fa-bell-slash text-gray-300 text-2xl mb-2 block"></i>
+                                <p class="text-xs text-gray-400">Tidak ada notifikasi</p>
+                            </div>
+                        @else
+                            <div class="divide-y divide-gray-50 max-h-80 overflow-y-auto">
+                                @foreach ($notifications as $notif)
+                                    @php
+                                        $iconMap = [
+                                            'donation_approved' => ['icon' => 'fa-coins',       'bg' => 'bg-green-100',  'color' => 'text-green-600'],
+                                            'donation_rejected' => ['icon' => 'fa-xmark',        'bg' => 'bg-red-100',    'color' => 'text-red-500'],
+                                            'order_confirmed'   => ['icon' => 'fa-circle-check', 'bg' => 'bg-blue-100',   'color' => 'text-blue-600'],
+                                            'order_shipped'     => ['icon' => 'fa-truck',         'bg' => 'bg-indigo-100', 'color' => 'text-indigo-600'],
+                                            'order_completed'   => ['icon' => 'fa-house',         'bg' => 'bg-green-100',  'color' => 'text-green-600'],
+                                            'order_new'         => ['icon' => 'fa-box',           'bg' => 'bg-orange-100', 'color' => 'text-orange-600'],
+                                        ];
+                                        $style = $iconMap[$notif->type] ?? ['icon' => 'fa-bell', 'bg' => 'bg-gray-100', 'color' => 'text-gray-500'];
+                                    @endphp
+                                    <div class="px-4 py-3 hover:bg-gray-50 transition-colors {{ $notif->isRead() ? '' : 'bg-blue-50/40' }}">
+                                        <div class="flex items-start gap-3">
+                                            <div class="w-8 h-8 {{ $style['bg'] }} rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">
+                                                <i class="fa-solid {{ $style['icon'] }} {{ $style['color'] }} text-xs"></i>
+                                            </div>
+                                            <div class="flex-1 min-w-0">
+                                                <p class="text-xs font-semibold text-gray-900 leading-tight">{{ $notif->title }}</p>
+                                                <p class="text-xs text-gray-500 mt-0.5 leading-relaxed">{{ $notif->message }}</p>
+                                                <p class="text-[10px] text-gray-400 mt-1">{{ $notif->created_at->diffForHumans() }}</p>
+                                            </div>
+                                            @if (!$notif->isRead())
+                                                <div class="w-1.5 h-1.5 bg-blue-500 rounded-full flex-shrink-0 mt-1.5"></div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            <div class="px-4 py-2.5 border-t border-gray-100 bg-gray-50 text-center">
+                                <p class="text-[10px] text-gray-400">Menampilkan {{ $notifications->count() }} notifikasi terbaru</p>
+                            </div>
+                        @endif
                     </div>
-                @endauth
+                </div>
+            @endauth
 
-                {{-- Logout --}}
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="text-sm text-white/80 hover:text-white">Logout</button>
-                </form>
+            {{-- Wishlist dropdown --}}
+            @auth
+                @php
+                    $wishlistItems = \App\Models\Wishlist::where('user_id', auth()->id())
+                        ->with(['ebook.author'])
+                        ->latest()
+                        ->limit(5)
+                        ->get();
+                    $wishlistTotal = \App\Models\Wishlist::where('user_id', auth()->id())->count();
+                @endphp
 
+                <div class="relative" x-data="{ open: false }">
+                    <button @click="open = !open"
+                        class="relative w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-lg flex items-center
+                            justify-center transition-colors">
+                        <i class="fa-regular fa-heart text-gray-600 text-sm"></i>
+                        @if ($wishlistTotal > 0)
+                            <span class="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white"></span>
+                        @endif
+                    </button>
+
+                    <div x-show="open" @click.outside="open = false" x-cloak x-transition
+                        class="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-gray-100 z-50 overflow-hidden">
+
+                        {{-- Header --}}
+                        <div class="flex items-center justify-between px-4 py-3 border-b border-gray-100 bg-gray-50">
+                            <p class="text-xs font-bold text-gray-900">Wishlist</p>
+                            <span class="text-[10px] text-gray-400">{{ $wishlistTotal }} buku</span>
+                        </div>
+
+                        {{-- List --}}
+                        @if ($wishlistItems->isEmpty())
+                            <div class="px-4 py-8 text-center">
+                                <i class="fa-regular fa-heart text-gray-300 text-2xl mb-2 block"></i>
+                                <p class="text-xs text-gray-400">Wishlist masih kosong</p>
+                            </div>
+                        @else
+                            <div class="divide-y divide-gray-50 max-h-72 overflow-y-auto">
+                                @foreach ($wishlistItems as $item)
+                                    <div class="flex items-center gap-3 px-4 py-3 hover:bg-gray-50 transition-colors">
+                                        <img src="{{ $item->ebook->cover_url }}"
+                                            alt="{{ $item->ebook->title }}"
+                                            class="w-9 h-12 object-cover rounded-lg border border-gray-200 flex-shrink-0"
+                                            onerror="this.src='https://placehold.co/36x48?text=?'">
+                                        <div class="flex-1 min-w-0">
+                                            <a href="{{ route('user.ebooks.show', $item->ebook) }}"
+                                            @click="open = false"
+                                            class="text-xs font-semibold text-gray-900 line-clamp-1 hover:text-blue-600">
+                                                {{ $item->ebook->title }}
+                                            </a>
+                                            <p class="text-[10px] text-gray-400 mt-0.5">{{ $item->ebook->author->name }}</p>
+                                            @if ($item->ebook->hasPhysical())
+                                                <p class="text-[10px] font-bold text-blue-600 mt-0.5">
+                                                    {{ $item->ebook->formattedPhysicalPrice() }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                        <form method="POST"
+                                            action="{{ route('user.wishlist.destroy', $item) }}">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" title="Hapus"
+                                                class="w-6 h-6 flex items-center justify-center text-gray-300
+                                                    hover:text-red-500 transition-colors flex-shrink-0">
+                                                <i class="fa-solid fa-xmark text-xs"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                            {{-- Footer --}}
+                            <div class="px-4 py-2.5 border-t border-gray-100 bg-gray-50">
+                                <a href="{{ route('user.wishlist.index') }}"
+                                @click="open = false"
+                                class="block text-center text-xs font-semibold text-blue-600 hover:underline">
+                                    Lihat Semua Wishlist →
+                                </a>
+                            </div>
+                        @endif
+                    </div>
+                </div>
+            @endauth
+
+            {{-- User menu desktop --}}
+            @auth
+                <div class="hidden md:block relative" x-data="{ open: false }">
+                    <button @click="open = !open"
+                        class="flex items-center gap-2 bg-gray-100 hover:bg-gray-200 rounded-lg px-3 py-2 transition-colors">
+                        <div class="w-6 h-6 bg-blue-600 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
+                            {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                        </div>
+                        <span class="text-sm font-medium text-gray-700 max-w-24 truncate">{{ auth()->user()->name }}</span>
+                        <i class="fa-solid fa-chevron-down text-gray-400 text-xs" :class="open ? 'rotate-180' : ''"></i>
+                    </button>
+                    <div x-show="open" @click.outside="open = false" x-cloak x-transition
+                         class="absolute right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-gray-100 py-1 z-50">
+                        <div class="px-4 py-2.5 border-b border-gray-100">
+                            <p class="text-xs font-semibold text-gray-900 truncate">{{ auth()->user()->name }}</p>
+                            <p class="text-[10px] text-gray-400 truncate mt-0.5">{{ auth()->user()->email }}</p>
+                        </div>
+                        <a href="{{ route('user.orders.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fa-solid fa-box text-gray-400 text-xs w-4 text-center"></i> Pesanan Saya
+                        </a>
+                        <a href="{{ route('user.donations') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fa-solid fa-gift text-gray-400 text-xs w-4 text-center"></i> Donasi Saya
+                        </a>
+                        <a href="{{ route('user.subscribe') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fa-solid fa-crown text-gray-400 text-xs w-4 text-center"></i> Subscription
+                        </a>
+                        <a href="{{ route('user.wishlist.index') }}" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50">
+                            <i class="fa-regular fa-heart text-gray-400 text-xs w-4 text-center"></i> Wishlist
+                        </a>
+                        <div class="border-t border-gray-100 mt-1 pt-1">
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50">
+                                    <i class="fa-solid fa-right-from-bracket text-xs w-4 text-center"></i> Keluar
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            @endauth
+
+            {{-- Hamburger button mobile --}}
+            <button @click="mobileOpen = !mobileOpen"
+                class="md:hidden w-9 h-9 bg-gray-100 hover:bg-gray-200 rounded-lg flex items-center justify-center transition-colors">
+                <i class="fa-solid fa-bars text-gray-600 text-sm" x-show="!mobileOpen"></i>
+                <i class="fa-solid fa-xmark text-gray-600 text-sm" x-show="mobileOpen" x-cloak></i>
+            </button>
+
+        </div>
+    </div>
+
+    {{-- Mobile menu --}}
+    <div x-show="mobileOpen" x-cloak x-transition
+         class="md:hidden bg-white border-t border-gray-100 px-4 py-3 space-y-1">
+
+        @auth
+            {{-- Info user mobile --}}
+            <div class="flex items-center gap-3 px-3 py-3 mb-2 bg-gray-50 rounded-xl">
+                <div class="w-9 h-9 bg-blue-600 rounded-full flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 1)) }}
+                </div>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-gray-900 truncate">{{ auth()->user()->name }}</p>
+                    <p class="text-xs text-gray-400 truncate">{{ auth()->user()->email }}</p>
+                </div>
+                <div class="ml-auto flex items-center gap-1.5 bg-blue-50 text-blue-600 text-xs font-semibold px-2.5 py-1 rounded-full border border-blue-100 flex-shrink-0">
+                    <i class="fa-solid fa-coins text-xs"></i>
+                    {{ auth()->user()->pointWallet?->balance ?? 0 }}
+                </div>
             </div>
+        @endauth
+
+            <a href="{{ route('user.ebooks') }}"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                    {{ request()->routeIs('user.ebooks*') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-solid fa-books w-4 text-center text-gray-400"></i> Katalog
+            </a>
+            <a href="{{ route('user.donations') }}"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                    {{ request()->routeIs('user.donations*') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-solid fa-gift w-4 text-center text-gray-400"></i> Donasi Buku
+            </a>
+            <a href="{{ route('user.subscribe') }}"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                    {{ request()->routeIs('user.subscribe*') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-solid fa-crown w-4 text-center text-gray-400"></i> Subscription
+            </a>
+            <a href="{{ route('user.orders.index') }}"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                    {{ request()->routeIs('user.orders*') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-solid fa-box w-4 text-center text-gray-400"></i> Pesanan
+            </a>
+            <a href="{{ route('user.wishlist.index') }}"
+            class="flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors
+                    {{ request()->routeIs('user.wishlist*') ? 'text-blue-600 bg-blue-50' : 'text-gray-700 hover:bg-gray-50' }}">
+                <i class="fa-regular fa-heart w-4 text-center text-gray-400"></i> Wishlist
+            </a>
+
+            @auth
+                <div class="border-t border-gray-100 pt-2 mt-2">
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit"
+                            class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-sm font-medium text-red-600 hover:bg-red-50 transition-colors">
+                            <i class="fa-solid fa-right-from-bracket w-4 text-center"></i> Keluar
+                        </button>
+                    </form>
+                </div>
+            @endauth
         </div>
     </nav>
 
-    {{-- Flash messages --}}
-    <div class="max-w-6xl mx-auto px-4 pt-4">
-        @if (session('success'))
-            <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg text-green-700 text-sm">
-                {{ session('success') }}
-            </div>
-        @endif
-        @if (session('warning'))
-            <div class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg text-yellow-700 text-sm">
-                {{ session('warning') }}
-            </div>
-        @endif
-        @if (session('error'))
-            <div class="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                {{ session('error') }}
-            </div>
-        @endif
-    </div>
+    {{-- ── Flash messages ── --}}
+    @if (session('success') || session('warning') || session('error'))
+        <div class="max-w-7xl mx-auto px-6 pt-4">
+            @if (session('success'))
+                <div class="mb-3 p-3.5 bg-green-50 border border-green-200 rounded-xl text-green-700 text-sm flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-check text-green-500 flex-shrink-0"></i>
+                    {{ session('success') }}
+                </div>
+            @endif
+            @if (session('warning'))
+                <div class="mb-3 p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-amber-700 text-sm flex items-center gap-2.5">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-500 flex-shrink-0"></i>
+                    {{ session('warning') }}
+                </div>
+            @endif
+            @if (session('error'))
+                <div class="mb-3 p-3.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-sm flex items-center gap-2.5">
+                    <i class="fa-solid fa-circle-exclamation text-red-500 flex-shrink-0"></i>
+                    {{ session('error') }}
+                </div>
+            @endif
+        </div>
+    @endif
 
-    {{-- ===== MAIN CONTENT ===== --}}
-    <main class="flex-1 max-w-6xl mx-auto px-4 py-6 w-full">
-        @yield('content')
+    {{-- ── Content ── --}}
+    <main class="flex-1 w-full relative overflow-hidden bg-slate-50">
+
+        {{-- Background Pattern --}}
+        <div class="absolute inset-0 pointer-events-none">
+
+            <svg
+                class="absolute inset-0 w-full h-full"
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 1440 900"
+                preserveAspectRatio="xMidYMid slice"
+            >
+                <defs>
+
+                    {{-- Pattern kubus --}}
+                    <pattern
+                        id="cubePattern"
+                        width="180"
+                        height="156"
+                        patternUnits="userSpaceOnUse"
+                    >
+                        <g
+                            fill="none"
+                            stroke="#94a3b8"
+                            stroke-width="1.5"
+                            stroke-opacity="0.05"
+                        >
+
+                            {{-- Atas kubus --}}
+                            <path d="
+                                M 0 52
+                                L 90 0
+                                L 180 52
+                                L 90 104
+                                Z
+                            "/>
+
+                            {{-- Sisi kiri --}}
+                            <path d="
+                                M 0 52
+                                L 90 104
+                                L 90 156
+                                L 0 104
+                                Z
+                            "/>
+
+                            {{-- Sisi kanan --}}
+                            <path d="
+                                M 180 52
+                                L 90 104
+                                L 90 156
+                                L 180 104
+                                Z
+                            "/>
+
+                        </g>
+                    </pattern>
+
+                </defs>
+
+                {{-- Pattern memenuhi seluruh background --}}
+                <rect
+                    x="-90"
+                    y="-78"
+                    width="1620"
+                    height="1056"
+                    fill="url(#cubePattern)"
+                />
+
+            </svg>
+
+        </div>
+
+        {{-- Content --}}
+        <div class="relative max-w-7xl mx-auto px-6 py-6 w-full">
+            @yield('content')
+        </div>
+
     </main>
 
-    <footer class="bg-indigo-800 text-white mt-auto">
+    {{-- ── Footer ── --}}
+    <footer class="bg-indigo-800 text-white w-full">
         <div class="max-w-6xl mx-auto px-4 py-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
 
                 {{-- Profil --}}
                 <div>
-                    <h3 class="text-sm font-semibold uppercase tracking-wider">Milari Buku</h3>
+                    <h3 class="text-sm font-semibold uppercase tracking-wider">
+                        Milari Buku</h3>
                     <p class="mt-2 text-sm text-white/80">
                         Platform baca digital yang menyediakan ribuan ebook berkualitas. Dukung penulis dan dapatkan poin dengan donasi buku.
                     </p>
@@ -150,8 +453,8 @@
                 <div>
                     <h3 class="text-sm font-semibold uppercase tracking-wider">Alamat</h3>
                     <p class="mt-2 text-sm text-white/80">
-                        Jl. Contoh No. 123<br>
-                        Kota Yogyakarta, 55111<br>
+                        Jl. Cibaduyut. 123<br>
+                        Kota Bandung, 55111<br>
                         Indonesia
                     </p>
                 </div>
@@ -208,18 +511,17 @@
         </div>
     </footer>
 
-    <script>
-    function markRead() {
-        fetch('{{ route('user.notifications.read') }}', {
-            method: 'POST',
-            headers: {
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                'Content-Type': 'application/json',
-            },
-        });
-    }
-    </script>
+    {{-- Floating WhatsApp CTA --}}
+    <a href="https://wa.me/{{ preg_replace('/\D/', '', config('app.admin_whatsapp')) }}?text={{ urlencode('Halo Admin MilariBuku, saya ingin bertanya mengenai...') }}"
+    target="_blank"
+    class="fixed bottom-6 left-6 z-50 flex items-center gap-2.5 bg-green-500 hover:bg-green-600
+            text-white text-sm font-semibold px-4 py-3 rounded-full shadow-lg
+            hover:shadow-xl transition-all duration-200 group">
+        <i class="fa-brands fa-whatsapp text-xl"></i>
+        <span class="max-w-0 overflow-hidden group-hover:max-w-xs transition-all duration-300 whitespace-nowrap">
+            Hubungi Admin
+        </span>
+    </a>
 
-    @stack('scripts')
 </body>
 </html>

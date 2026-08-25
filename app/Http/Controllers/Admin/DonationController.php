@@ -34,7 +34,7 @@ class DonationController extends Controller
 
         $waNumber  = preg_replace('/^0/', '62', $donation->user->whatsapp_number);
         $waMessage = urlencode(
-            "Halo {$donation->user->name}, kami dari Widyabook ingin mengkonfirmasi donasi buku \"{$donation->book_title}\" yang Anda kirimkan. Mohon info lebih lanjut mengenai pengiriman buku tersebut. Terima kasih!"
+            "Halo {$donation->user->name}, kami dari MilariBuku ingin mengkonfirmasi donasi buku \"{$donation->book_title}\" yang Anda kirimkan. Mohon info lebih lanjut mengenai pengiriman buku tersebut. Terima kasih!"
         );
         $waLink = "https://wa.me/{$waNumber}?text={$waMessage}";
 

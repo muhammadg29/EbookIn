@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $ebook->title }} — Widyabook</title>
+    <title>{{ $ebook->title }} — MilariBuku</title>
     @vite(['resources/css/app.css', 'resources/js/reader.js'])
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,600;1,400&display=swap');
@@ -375,7 +375,6 @@
     </div>
 
     <script>
-    // Fix: pastikan next-btn punya id yang benar
     document.querySelector('#nav-next').id = 'next-btn';
     </script>
 

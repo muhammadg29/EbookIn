@@ -23,7 +23,6 @@ class EbookController extends Controller
         $user       = auth()->user();
         $categories = Category::orderBy('name')->get();
 
-        // Buku yang sedang dibaca user — untuk section "Lanjutkan Membaca"
         $continuereading = collect();
         if ($user) {
             $continuereading = ReadingProgress::where('user_id', $user->id)
@@ -35,10 +34,9 @@ class EbookController extends Controller
                 ->get();
         }
 
-        // Ambil semua ebook_id yang punya progress untuk badge
         $readingEbookIds = $user
             ? ReadingProgress::where('user_id', $user->id)
-                ->pluck('progress_percent', 'ebook_id')
+            ->pluck('progress_percent', 'ebook_id')
             : collect();
 
         $ebooks = Ebook::with(['author', 'category'])
@@ -66,8 +64,8 @@ class EbookController extends Controller
 
         $userReview = auth()->check()
             ? Review::where('user_id', auth()->id())
-                    ->where('ebook_id', $ebook->id)
-                    ->first()
+            ->where('ebook_id', $ebook->id)
+            ->first()
             : null;
 
         return view('user.ebooks.show', compact('ebook', 'progress', 'userReview'));
@@ -83,5 +81,22 @@ class EbookController extends Controller
     public function stream(Ebook $ebook): StreamedResponse
     {
         return $this->ebookService->streamEpub($ebook);
+    }
+
+    /**
+     * Detail buku untuk guest di landing page.
+     */
+    public function landingShow(Ebook $ebook): View
+    {
+        $ebook->load(['author', 'publisher', 'category', 'reviews.user']);
+
+        $avgRating   = $ebook->averageRating();
+        $totalReview = $ebook->reviews->count();
+
+        return view('components.landing.book-detail', compact(
+            'ebook',
+            'avgRating',
+            'totalReview',
+        ));
     }
 }

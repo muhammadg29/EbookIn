@@ -72,7 +72,7 @@
             animation: fadeInUp 0.8s ease-out both;
         }
 
-        /* Perbaikan kontras teks di dalam card glassmorphism */
+        
         .bg-white\/20 .text-gray-900 { color: #1a1a2e; }
         .bg-white\/20 .text-gray-700 { color: #2d2d44; }
         .bg-white\/20 .text-gray-500 { color: #4a4a6a; }

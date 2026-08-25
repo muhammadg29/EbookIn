@@ -16,26 +16,34 @@ class EbookService
      * Simpan ebook baru beserta file EPUB dan cover.
      * Semua dalam satu transaction — kalau gagal, file ikut di-rollback.
      */
-    public function store(array $data, UploadedFile $epubFile, ?UploadedFile $coverFile): Ebook
+    public function store(array $data, ?UploadedFile $epubFile, ?UploadedFile $coverFile): Ebook
     {
-        $epubPath  = $this->storeEpub($epubFile);
+        // EPUB hanya disimpan jika ada file (tidak wajib untuk physical_only)
+        $epubPath  = $epubFile ? $this->storeEpub($epubFile) : null;
         $coverPath = $coverFile ? $this->storeCover($coverFile) : null;
 
         try {
             return DB::transaction(function () use ($data, $epubPath, $coverPath) {
                 return Ebook::create([
-                    'author_id'    => $data['author_id'],
-                    'publisher_id' => $data['publisher_id'],
-                    'category_id'  => $data['category_id'],
-                    'title'        => $data['title'],
-                    'description'  => $data['description'] ?? null,
-                    'epub_path'    => $epubPath,
-                    'cover_path'   => $coverPath,
+                    'author_id'       => $data['author_id'],
+                    'publisher_id'    => $data['publisher_id'],
+                    'category_id'     => $data['category_id'],
+                    'title'           => $data['title'],
+                    'description'     => $data['description'] ?? null,
+                    'epub_path'       => $epubPath,
+                    'cover_path'      => $coverPath,
+
+                    // Field baru
+                    'availability'    => $data['availability'],
+                    'physical_price'  => $data['physical_price'] ?? null,
+                    'physical_stock'  => $data['physical_stock'] ?? 0,
+                    'physical_weight' => $data['physical_weight'] ?? 300,
+                    'isbn'            => $data['isbn'] ?? null,
                 ]);
             });
         } catch (\Throwable $e) {
             // Hapus file yang sudah terupload jika DB gagal
-            Storage::disk('epub')->delete($epubPath);
+            if ($epubPath) Storage::disk('epub')->delete($epubPath);
             if ($coverPath) Storage::disk('covers')->delete($coverPath);
             throw $e;
         }
@@ -43,13 +51,16 @@ class EbookService
 
     /**
      * Update ebook — ganti file hanya jika ada file baru diupload.
+     * Field availability dan fisik ikut terupdate via $ebook->update($data).
      */
     public function update(Ebook $ebook, array $data, ?UploadedFile $epubFile, ?UploadedFile $coverFile): Ebook
     {
         return DB::transaction(function () use ($ebook, $data, $epubFile, $coverFile) {
             if ($epubFile) {
-                // Hapus file lama, simpan yang baru
-                Storage::disk('epub')->delete($ebook->epub_path);
+                // Hapus file lama jika ada, simpan yang baru
+                if ($ebook->epub_path) {
+                    Storage::disk('epub')->delete($ebook->epub_path);
+                }
                 $data['epub_path'] = $this->storeEpub($epubFile);
             }
 
@@ -58,6 +69,14 @@ class EbookService
                     Storage::disk('covers')->delete($ebook->cover_path);
                 }
                 $data['cover_path'] = $this->storeCover($coverFile);
+            }
+
+            // Jika availability diubah ke digital_only, kosongkan field fisik
+            if (isset($data['availability']) && $data['availability'] === 'digital_only') {
+                $data['physical_price']  = null;
+                $data['physical_stock']  = 0;
+                $data['physical_weight'] = 300;
+                $data['isbn']            = null;
             }
 
             $ebook->update($data);
@@ -71,7 +90,9 @@ class EbookService
     public function delete(Ebook $ebook): void
     {
         DB::transaction(function () use ($ebook) {
-            Storage::disk('epub')->delete($ebook->epub_path);
+            if ($ebook->epub_path) {
+                Storage::disk('epub')->delete($ebook->epub_path);
+            }
 
             if ($ebook->cover_path) {
                 Storage::disk('covers')->delete($ebook->cover_path);
@@ -83,7 +104,6 @@ class EbookService
 
     /**
      * Stream file EPUB secara aman — tidak expose path asli.
-     * Hanya dipanggil setelah middleware subscription sudah lolos.
      */
     public function streamEpub(Ebook $ebook): StreamedResponse
     {
@@ -98,7 +118,6 @@ class EbookService
 
     /**
      * Simpan atau update posisi baca user.
-     * Pakai updateOrCreate agar tidak duplikat.
      */
     public function saveProgress(int $userId, int $ebookId, string $cfiPosition, int $percent): ReadingProgress
     {

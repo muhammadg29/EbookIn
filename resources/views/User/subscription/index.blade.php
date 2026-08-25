@@ -4,7 +4,7 @@
 
 @section('content')
 
-<div class="max-w-2xl mx-auto">
+<div class="max-w-4xl mx-auto bg-white border border-gray-100 rounded-2xl shadow-sm p-6">
 
     <h1 class="text-xl font-semibold text-gray-900 mb-1">Subscription</h1>
     <p class="text-sm text-gray-500 mb-6">Pilih paket langganan yang sesuai</p>
@@ -18,7 +18,6 @@
                 </p>
                 <p class="text-xs text-green-600 mt-0.5">
                     Berakhir {{ $activeSubscription->expires_at->format('d M Y') }}
-                    ({{ $activeSubscription->daysRemaining() }} hari lagi)
                 </p>
             </div>
             <span class="text-green-500 text-xl font-bold">✓</span>

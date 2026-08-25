@@ -7,7 +7,7 @@ use Illuminate\Foundation\Configuration\Middleware;
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__ . '/../routes/web.php',
-        // Daftarkan routes/admin.php dan routes/webhook.php di sini
+        commands: __DIR__ . '/../routes/console.php',
         then: function () {
             Route::middleware('web')
                 ->group(base_path('routes/admin.php'));

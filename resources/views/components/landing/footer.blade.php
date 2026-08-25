@@ -13,9 +13,9 @@
             <div class="max-w-lg">
 
                 <div class="flex items-center gap-4">
-                    <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-cyan-500 text-xl font-black">
-                        W
-                    </div>
+                    <img src="{{ asset('storage/images/logo.png') }}"
+                        alt="MilariBuku"
+                        class="h-8 w-auto object-contain">
                     <h2 class="text-3xl font-black tracking-tight">
                         Milari Buku
                     </h2>

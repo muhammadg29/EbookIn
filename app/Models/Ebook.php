@@ -17,6 +17,11 @@ class Ebook extends Model
         'cover_path',
         'epub_path',
         'description',
+        'availability',
+        'physical_price',
+        'physical_stock',
+        'physical_weight',
+        'isbn',
     ];
 
     // ─── Relationships ───────────────────────────────────────────
@@ -46,7 +51,45 @@ class Ebook extends Model
         return $this->hasMany(Review::class);
     }
 
-    // ─── Helpers ────────────────────────────────────────────────
+    public function bookOrders(): HasMany
+    {
+        return $this->hasMany(BookOrder::class);
+    }
+
+    // ─── Availability Helpers ─────────────────────────────────────
+
+    public function hasDigital(): bool
+    {
+        return in_array($this->availability, ['digital_only', 'both']);
+    }
+
+    public function hasPhysical(): bool
+    {
+        return in_array($this->availability, ['physical_only', 'both']);
+    }
+
+    public function isInStock(): bool
+    {
+        return $this->hasPhysical() && $this->physical_stock > 0;
+    }
+
+    public function availabilityLabel(): string
+    {
+        return match ($this->availability) {
+            'digital_only'  => 'Digital Only',
+            'physical_only' => 'Fisik Only',
+            'both'          => 'Digital & Fisik',
+            default         => '-',
+        };
+    }
+
+    public function formattedPhysicalPrice(): string
+    {
+        if (! $this->physical_price) return '-';
+        return 'Rp ' . number_format($this->physical_price, 0, ',', '.');
+    }
+
+    // ─── File Helpers ─────────────────────────────────────────────
 
     public function getCoverUrlAttribute(): string
     {
@@ -58,7 +101,14 @@ class Ebook extends Model
 
     public function epubExists(): bool
     {
-        return Storage::disk('epub')->exists($this->epub_path);
+        return $this->epub_path && Storage::disk('epub')->exists($this->epub_path);
+    }
+
+    // ─── Review Helpers ───────────────────────────────────────────
+
+    public function averageRating(): float
+    {
+        return round($this->reviews()->avg('rating') ?? 0, 1);
     }
 
     // ─── Scopes ──────────────────────────────────────────────────
@@ -66,12 +116,29 @@ class Ebook extends Model
     public function scopeSearch($query, ?string $keyword)
     {
         if (! $keyword) return $query;
-        return $query->where('title', 'LIKE', "%{$keyword}%");
+        return $query->where('title', 'LIKE', "%{$keyword}%")
+            ->orWhereHas('author', fn($q) => $q->where('name', 'LIKE', "%{$keyword}%"));
     }
 
     public function scopeByCategory($query, ?string $categoryId)
     {
         if (! $categoryId) return $query;
         return $query->where('category_id', $categoryId);
+    }
+
+    public function scopeByAvailability($query, ?string $availability)
+    {
+        if (! $availability) return $query;
+        return $query->where('availability', $availability);
+    }
+
+    public function scopeHasPhysical($query)
+    {
+        return $query->whereIn('availability', ['physical_only', 'both']);
+    }
+
+    public function scopeHasDigital($query)
+    {
+        return $query->whereIn('availability', ['digital_only', 'both']);
     }
 }

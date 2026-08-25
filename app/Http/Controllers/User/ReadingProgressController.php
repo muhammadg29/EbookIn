@@ -17,7 +17,7 @@ class ReadingProgressController extends Controller
      * Dipanggil via AJAX setiap user ganti halaman di reader.
      * Simpan posisi CFI dan persentase progress.
      */
-    public function update(Request $request): JsonResponse
+    public function store(Request $request): JsonResponse
     {
         $validated = $request->validate([
             'ebook_id'     => ['required', 'exists:ebooks,id'],
